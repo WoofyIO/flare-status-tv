@@ -12,6 +12,10 @@ final class IdleTourTests: XCTestCase {
         XCTAssertEqual(IdleTour.stops(leading: [], sections: [ids("a", 13)], columns: 5, rowsPerStep: 1), ["a1", "a6", "a11"])
         XCTAssertEqual(IdleTour.stops(leading: [], sections: [ids("a", 1)], columns: 1), ["a1"])
         XCTAssertEqual(IdleTour.stops(leading: [], sections: [], columns: 0), [])
+        // Notices below the last group are stops too, after everything else.
+        XCTAssertEqual(
+            IdleTour.stops(leading: ["down-x"], sections: [ids("a", 3)], columns: 5, trailing: ["upcoming-0", "upcoming-1"]),
+            ["down-x", "a1", "upcoming-0", "upcoming-1"])
     }
 
     func testEveryRowIsWithinOneStepOfAStop() {

@@ -7,7 +7,7 @@
 // The name shown under the icon on the Apple TV home screen.
 APP_DISPLAY_NAME = Flare Status TV
 
-MARKETING_VERSION = 1.0.0
+MARKETING_VERSION = 1.0.1
 // The build number. scripts/testflight.sh overrides it per upload.
 CURRENT_PROJECT_VERSION = 1
 

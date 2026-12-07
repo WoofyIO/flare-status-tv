@@ -126,3 +126,28 @@ struct TileButtonStyle: ButtonStyle {
         }
     }
 }
+
+/// A block of the page that can hold the focus without being a button.
+///
+/// tvOS scrolls only to what can take focus. Text, charts and notices that
+/// should be reachable with the remote are wrapped in this, so that pressing
+/// up and down walks through the whole page. The focus mark is a faint
+/// outline: enough to show where you are, not enough to look pressable.
+struct ReadingSection<Content: View>: View {
+    var cornerRadius: CGFloat = 24
+    var outset: CGFloat = 16
+    @ViewBuilder var content: Content
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        content
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color.white.opacity(isFocused ? 0.4 : 0), lineWidth: 3)
+                    .padding(-outset)
+                    .animation(.easeOut(duration: 0.15), value: isFocused)
+            )
+            .focusable()
+            .focused($isFocused)
+    }
+}
