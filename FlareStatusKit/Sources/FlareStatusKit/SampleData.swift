@@ -94,6 +94,18 @@ public enum SampleData {
                         errors: [["HTTP 502 Bad Gateway", "Timeout after 10000ms", "Connection reset"]
                             .randomElement(using: &random)!]))
                 }
+                if id == "queue" {
+                    // One monitor with a long outage list, to show (and test) a
+                    // detail screen that needs scrolling. Fixed values, so the
+                    // rest of the sample is unchanged.
+                    for k in 0..<14 {
+                        let start = now - (k * 6 + 3) * 86_400 - k * 1_000
+                        incidents.append(Incident(
+                            starts: [start], end: start + (6 + k * 3) * 60,
+                            errors: [k % 3 == 0 ? "Timeout after 10000ms" : "HTTP 502 Bad Gateway"]))
+                    }
+                    incidents.sort { $0.start < $1.start }
+                }
                 if let outage = down[id] {
                     let start = now - outage.minutes * 60
                     incidents.append(Incident(starts: [start], end: nil, errors: [outage.error]))
@@ -130,7 +142,12 @@ public enum SampleData {
                     title: "Database upgrade",
                     body: "The replica is being upgraded. Read queries may be slower than usual.",
                     start: nowDate.addingTimeInterval(-1800), end: nowDate.addingTimeInterval(5400),
-                    monitorIDs: ["replica"])]
+                    monitorIDs: ["replica"]),
+                   Maintenance(
+                    title: "Network maintenance",
+                    body: "The EU edge will be moved to new hardware. A short interruption is possible.",
+                    start: nowDate.addingTimeInterval(3 * 86_400), end: nowDate.addingTimeInterval(3 * 86_400 + 7200),
+                    monitorIDs: ["eu-edge"])]
                 : [],
             format: .compacted,
             buildID: "sample"

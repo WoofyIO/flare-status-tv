@@ -10,10 +10,13 @@ public enum IdleTour {
     ///   - leading: tiles shown above the groups (the "down now" block), in order.
     ///   - sections: the groups, each a list of tile ids laid out `columns` to a row.
     ///   - rowsPerStep: how many rows the focus moves down at a time.
+    ///   - trailing: things below the last group (upcoming maintenance notices); each is a stop.
     ///
     /// The first tile of every `rowsPerStep`-th row is a stop, and so is the
     /// last row of every group, so that every row comes on screen at least once.
-    public static func stops(leading: [String], sections: [[String]], columns: Int, rowsPerStep: Int = 2) -> [String] {
+    public static func stops(
+        leading: [String], sections: [[String]], columns: Int, rowsPerStep: Int = 2, trailing: [String] = []
+    ) -> [String] {
         let columns = max(1, columns)
         let step = max(1, rowsPerStep)
         var result: [String] = []
@@ -24,6 +27,7 @@ public enum IdleTour {
             if rows.last != rowCount - 1 { rows.append(rowCount - 1) }
             result.append(contentsOf: rows.map { tiles[$0 * columns] })
         }
+        result.append(contentsOf: trailing)
         return result
     }
 

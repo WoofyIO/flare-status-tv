@@ -14,30 +14,49 @@ struct MonitorDetailView: View {
         let status = snapshot.status(of: monitor, at: now)
         let outages = Array(monitor.outages.prefix(25))
 
+        // Every block can take the focus. tvOS scrolls only to what can, and
+        // a screen that opens with nothing focusable in view ignores the
+        // remote altogether, even when there are buttons further down.
         ScrollView {
-            VStack(alignment: .leading, spacing: 36) {
-                header(status: status, seconds: seconds)
-                stats(seconds: seconds)
-                if !monitor.hideLatencyChart, monitor.latency.count > 1 {
-                    LatencyChart(monitor: monitor)
+            VStack(alignment: .leading, spacing: 44) {
+                ReadingSection {
+                    VStack(alignment: .leading, spacing: 36) {
+                        header(status: status, seconds: seconds)
+                        stats(seconds: seconds)
+                    }
                 }
-                history(seconds: seconds)
+                .accessibilityIdentifier("detail-summary")
+                if !monitor.hideLatencyChart, monitor.latency.count > 1 {
+                    ReadingSection { LatencyChart(monitor: monitor) }
+                        // One element for the whole chart, not one per data point.
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(monitor.isHeartbeat ? "Heartbeat age chart" : "Response time chart")
+                        .accessibilityIdentifier("detail-chart")
+                }
+                ReadingSection { history(seconds: seconds) }
+                    .accessibilityIdentifier("detail-history")
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(outages.isEmpty ? "No outages in the last 90 days" : "Recent outages")
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(outages.isEmpty ? Theme.secondaryText : .white)
-                    ForEach(Array(outages.enumerated()), id: \.offset) { _, outage in
+                    ReadingSection {
+                        Text(outages.isEmpty ? "No outages in the last 90 days" : "Recent outages")
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundStyle(outages.isEmpty ? Theme.secondaryText : .white)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("detail-outages-heading")
+                    ForEach(Array(outages.enumerated()), id: \.offset) { index, outage in
                         // Buttons so the remote can move through a long list.
                         Button {} label: { OutageRow(outage: outage, now: seconds) }
                             .buttonStyle(TileButtonStyle(fill: outage.isOpen ? Theme.downFill : Theme.card, cornerRadius: 18, focusScale: 1.015))
+                            .accessibilityIdentifier(index == outages.count - 1 ? "detail-last-outage" : "detail-outage-\(index)")
                     }
                 }
             }
-            .padding(.horizontal, 90)
-            .padding(.vertical, 60)
+            // The scroll view keeps to the tvOS safe area (80 pt at the sides);
+            // this adds room for the focus outline.
+            .padding(.horizontal, 20)
+            .padding(.vertical, 30)
         }
         .background(Theme.background.ignoresSafeArea())
-        .ignoresSafeArea(edges: .horizontal)
     }
 
     private func header(status: MonitorStatus, seconds: Int) -> some View {

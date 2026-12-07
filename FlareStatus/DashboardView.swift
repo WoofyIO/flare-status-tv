@@ -34,12 +34,17 @@ struct DashboardView: View {
         let layout = Layout(monitorCount: snapshot.monitors.count)
         let sections = snapshot.sections
         let down = snapshot.downMonitors
+        let activeNotices = snapshot.activeMaintenances(at: now)
+        let upcomingNotices = snapshot.upcomingMaintenances(at: now)
         let downTiles = down.map { "down-\($0.id)" }
         let sectionTiles = sections.map { $0.monitors.map(\.id) }
-        // Where the idle tour moves the focus, and the order tiles appear in.
+        let upcomingIDs = upcomingNotices.indices.map { "upcoming-\($0)" }
+        // Where the idle tour moves the focus, and the order things appear in.
+        // The top stop is the down block (the notices above it come into view
+        // with it); notices below the last group are stops of their own.
         let tour = Tour(
-            stops: IdleTour.stops(leading: downTiles, sections: sectionTiles, columns: layout.columns),
-            order: downTiles + sectionTiles.flatMap { $0 })
+            stops: IdleTour.stops(leading: downTiles, sections: sectionTiles, columns: layout.columns, trailing: upcomingIDs),
+            order: activeNotices.indices.map { "notice-\($0)" } + downTiles + sectionTiles.flatMap { $0 } + upcomingIDs)
 
         VStack(spacing: 0) {
             BannerView(
@@ -55,8 +60,13 @@ struct DashboardView: View {
                 // Not lazy on purpose: the idle tour focuses tiles that are far
                 // off screen, and a tile that has not been built cannot take focus.
                 VStack(alignment: .leading, spacing: 44) {
-                    ForEach(snapshot.activeMaintenances(at: now)) { maintenance in
-                        MaintenanceNotice(maintenance: maintenance, snapshot: snapshot, upcoming: false)
+                    ForEach(Array(activeNotices.enumerated()), id: \.offset) { index, maintenance in
+                        // Focusable, so the remote (and the idle tour) can reach it.
+                        ReadingSection(outset: 0) {
+                            MaintenanceNotice(maintenance: maintenance, snapshot: snapshot, upcoming: false)
+                        }
+                        .focused($focusedID, equals: "notice-\(index)")
+                        .accessibilityIdentifier("notice-\(index)")
                     }
                     if !down.isEmpty {
                         VStack(alignment: .leading, spacing: 20) {
@@ -94,8 +104,12 @@ struct DashboardView: View {
                             }
                         }
                     }
-                    ForEach(snapshot.upcomingMaintenances(at: now)) { maintenance in
-                        MaintenanceNotice(maintenance: maintenance, snapshot: snapshot, upcoming: true)
+                    ForEach(Array(upcomingNotices.enumerated()), id: \.offset) { index, maintenance in
+                        ReadingSection(outset: 0) {
+                            MaintenanceNotice(maintenance: maintenance, snapshot: snapshot, upcoming: true)
+                        }
+                        .focused($focusedID, equals: "upcoming-\(index)")
+                        .accessibilityIdentifier("upcoming-\(index)")
                     }
                 }
                 .padding(.horizontal, 80)

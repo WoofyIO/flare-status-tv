@@ -60,6 +60,29 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(sections[2].monitors.map(\.id), ["fresh"])
     }
 
+    /// The uptime figure and the outage list are built from the same incidents,
+    /// so a monitor shows less than 100% exactly when it lists an outage.
+    func testUptimeAndOutageListAgree() throws {
+        var monitors = try PageParser.parse(html: Fixture.text("page-d1.html")).snapshot.monitors
+        monitors += try PageParser.parse(html: Fixture.text("page-kv-legacy.html")).snapshot.monitors
+        for scenario in SampleData.Scenario.allCases {
+            monitors += SampleData.snapshot(scenario, now: Date(timeIntervalSince1970: TimeInterval(fixtureNow))).monitors
+        }
+        XCTAssertGreaterThan(monitors.count, 100)
+        for monitor in monitors {
+            guard let uptime = monitor.uptimePercent(now: fixtureNow) else {
+                XCTAssertTrue(monitor.outages.isEmpty, monitor.id)
+                continue
+            }
+            XCTAssertEqual(uptime < 100, !monitor.outages.isEmpty, "\(monitor.id): uptime \(uptime), \(monitor.outages.count) outages")
+        }
+        // The placeholder that records when monitoring began is never listed.
+        XCTAssertFalse(monitors.flatMap(\.outages).contains { $0.isPlaceholder })
+        let flaky = try XCTUnwrap(SampleData.snapshot(.outage).monitor(id: "queue"))
+        XCTAssertGreaterThanOrEqual(flaky.outages.count, 14)
+        XCTAssertEqual(flaky.outages.map(\.start), flaky.outages.map(\.start).sorted(by: >), "newest first")
+    }
+
     func testStaleness() {
         let snapshot = StatusSnapshot(lastUpdate: fixtureNow, monitors: [])
         XCTAssertFalse(snapshot.isStale(now: Date(timeIntervalSince1970: TimeInterval(fixtureNow + 299))))
